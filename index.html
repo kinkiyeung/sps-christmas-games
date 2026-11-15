@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聖誕熱線陪伴夜 – 預防自殺與情緒支援熱線義工小遊戲</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 50%, #31103f 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #e11d48;
+            border-radius: 4px;
+        }
+
+        /* 雪花飄落動畫 (置底 z-index: 0) */
+        .snowflake {
+            position: fixed;
+            top: -20px;
+            color: #ffffff;
+            user-select: none;
+            z-index: 0;
+            pointer-events: none;
+            animation-name: fall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0vh) rotate(0deg); opacity: 0.9; }
+            100% { transform: translateY(105vh) rotate(360deg); opacity: 0.2; }
+        }
+
+        /* 小鎮點燈特效 */
+        .lit {
+            filter: drop-shadow(0 0 15px #fef08a);
+        }
+
+        /* 聖誕特調瓶容器視覺 */
+        .bottle-container {
+            width: 140px;
+            height: 200px;
+            border: 4px solid rgba(244, 63, 94, 0.6);
+            border-radius: 20px 20px 40px 40px;
+            position: relative;
+            background: rgba(15, 23, 42, 0.8);
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.2);
+        }
+        .bottle-cap {
+            width: 50px;
+            height: 16px;
+            background: #e11d48;
+            border-radius: 4px 4px 0 0;
+            margin: 0 auto -4px auto;
+        }
+        .bottle-liquid {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 0%;
+            transition: all 0.8s ease-in-out;
+            background: linear-gradient(180deg, #fb7185 0%, #be123c 100%);
+        }
+
+        /* 聖誕老人飛越動畫 */
+        .santa-fly {
+            animation: santaFly 12s linear infinite;
+        }
+        @keyframes santaFly {
+            0% { transform: translateX(-120px) translateY(10px); }
+            50% { transform: translateX(50vw) translateY(-15px); }
+            100% { transform: translateX(100vw) translateY(10px); }
+        }
+    </style>
+</head>
+<body class="relative overflow-x-hidden">
+
+    <!-- 雪花容器 -->
+    <div id="snow-container" class="fixed inset-0 pointer-events-none z-0"></div>
+
+    <!-- 頂部導覽列 -->
+    <header class="relative z-10 border-b border-rose-900/40 bg-slate-900/80 backdrop-blur-md sticky top-0">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchSection('welcome')">
+                <span class="text-3xl">🎄</span>
+                <div>
+                    <h1 class="font-black text-xl md:text-2xl text-rose-300 tracking-wider">聖誕熱線陪伴夜 🎄</h1>
+                    <p class="text-xs text-slate-400">願每一通傾聽與陪伴，都能成為點亮寒夜的璀璨星光 🌟</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="music-btn" onclick="toggleMusic()" class="px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 hover:border-rose-500 text-xs font-medium text-slate-300 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-music text-rose-400"></i>
+                    <span id="music-text">播放聖誕音樂</span>
+                </button>
+                <button onclick="openAdminModal()" class="px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 hover:border-rose-400 text-xs font-medium text-slate-300 transition">
+                    ⚙️ 管理員後台
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 頂部限定活動 Banner 祝福語 -->
+    <div class="relative z-10 bg-gradient-to-r from-rose-950/60 via-purple-950/60 to-slate-900/60 border-b border-rose-500/20 py-2.5 px-4 text-center">
+        <p class="text-xs md:text-sm text-rose-200 font-medium">
+            ✨ <strong>2026聖誕限定活動</strong> ❤️ 謹以此小遊戲獻給所有預防自殺與情緒支援熱線的義工夥伴們，聖誕快樂．平安順心
+        </p>
+    </div>
+
+    <!-- 主要內容區域 -->
+    <main class="max-w-6xl mx-auto px-4 py-8 relative z-10 min-h-[calc(100vh-160px)]">
+
+        <!-- 1. 首頁選單與留言牆區塊 (Welcome Section) -->
+        <section id="sec-welcome" class="space-y-12">
+
+            <!-- 網頁中間對義工夥伴的大標題與溫馨祝福語 (還原區塊) -->
+            <div class="text-center space-y-3 py-4 max-w-3xl mx-auto">
+                <span class="px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold tracking-widest uppercase inline-block">
+                    24 小時全天候守護 ‧ 隨時隨地陪伴
+                </span>
+                <h2 class="text-3xl md:text-4xl font-black text-white tracking-wide leading-tight">
+                    謝謝每一位 24 小時隨時守護熱線的您 ❤️
+                </h2>
+                <p class="text-sm md:text-base text-slate-300 leading-relaxed">
+                    不論是白班的溫暖陽光，還是夜班的深沉守候，感謝您默默陪伴每個需要傾聽的心靈。在聖誕這個溫馨的季節裡，請好好休息、接受最深摯的祝褔！
+                </p>
+            </div>
+            
+            <!-- 遊戲卡片列表 (三款小遊戲入口) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- 遊戲一卡片 -->
+                <div onclick="switchSection('game1')" class="bg-slate-900/70 border border-rose-500/30 hover:border-rose-400/80 rounded-3xl p-6 cursor-pointer transform hover:-translate-y-1 transition duration-300 shadow-xl flex flex-col justify-between space-y-4 group">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-300 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                            ☕
+                        </div>
+                        <h3 class="text-xl font-bold text-rose-300">遊戲一：聖誕暖心特調瓶</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            挑選您當下的情緒成分（如：焦慮薑餅人、疲憊雪花、微光星光），調配專屬聖誕心境熱可可，與夥伴分享！
+                        </p>
+                    </div>
+                    <button class="w-full py-2.5 rounded-xl bg-rose-600/30 border border-rose-500/40 text-rose-200 text-xs font-bold group-hover:bg-rose-600 group-hover:text-white transition">
+                        進入遊戲調配特調 ✨
+                    </button>
+                </div>
+
+                <!-- 遊戲二卡片 -->
+                <div onclick="switchSection('game2')" class="bg-slate-900/70 border border-purple-500/30 hover:border-purple-400/80 rounded-3xl p-6 cursor-pointer transform hover:-translate-y-1 transition duration-300 shadow-xl flex flex-col justify-between space-y-4 group">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-purple-500/20 text-purple-300 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                            🎁
+                        </div>
+                        <h3 class="text-xl font-bold text-purple-300">遊戲二：聖誕情緒禮物盒</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            拆開求助者的心聲，體察情緒感受，選出最合適的溫柔陪伴字句，解鎖愛心聖誕樹獎勵。
+                        </p>
+                    </div>
+                    <button class="w-full py-2.5 rounded-xl bg-purple-600/30 border border-purple-500/40 text-purple-200 text-xs font-bold group-hover:bg-purple-600 group-hover:text-white transition">
+                        開啟情緒禮物盒 💝
+                    </button>
+                </div>
+
+                <!-- 遊戲三卡片 -->
+                <div onclick="switchSection('game3')" class="bg-slate-900/70 border border-amber-500/30 hover:border-amber-400/80 rounded-3xl p-6 cursor-pointer transform hover:-translate-y-1 transition duration-300 shadow-xl flex flex-col justify-between space-y-4 group">
+                    <div class="space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                            🕯️
+                        </div>
+                        <h3 class="text-xl font-bold text-amber-300">遊戲三：點亮聖誕夜小鎮</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            瀏覽空間專屬祝福語，點亮熱線房 505~510 的服勤座位，觸發飛越夜空的聖誕老人慶典！
+                        </p>
+                    </div>
+                    <button class="w-full py-2.5 rounded-xl bg-amber-600/30 border border-amber-500/40 text-amber-200 text-xs font-bold group-hover:bg-amber-600 group-hover:text-slate-950 transition">
+                        點亮小鎮燈火 🌟
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- 暖心留言牆區域 (部位於遊戲下方) -->
+            <div id="sec-wall-in-welcome" class="bg-slate-900/60 backdrop-blur-md border border-rose-500/20 rounded-3xl p-6 md:p-8 shadow-2xl space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-rose-300 flex items-center gap-2">
+                            💌 暖心義工留言牆
+                        </h2>
+                        <p class="text-xs text-slate-400">在這裡互相留下祝福，或查看夥伴們分享的聖誕暖心特調作品！</p>
+                    </div>
+                    <button onclick="openPostModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-xs font-bold text-white shadow-md transition flex items-center gap-2">
+                        <i class="fa-solid fa-pen"></i> 我要留言祝福
+                    </button>
+                </div>
+
+                <!-- 留言動態卡片列表列表 -->
+                <div id="wall-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+        </section>
+
+        <!-- 2. 遊戲一：聖誕暖心特調瓶 (Game 1 Section) -->
+        <section id="sec-game1" class="hidden space-y-6">
+            <button onclick="switchSection('welcome')" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 mb-2">
+                <i class="fa-solid fa-arrow-left"></i> 返回選單
+            </button>
+
+            <div class="bg-slate-900/60 backdrop-blur-md rounded-3xl p-6 md:p-8 border border-rose-500/30 shadow-2xl">
+                <h2 class="text-2xl font-bold text-rose-300 mb-2 flex items-center gap-2">
+                    ☕ 聖誕暖心特調瓶
+                </h2>
+                <p class="text-xs text-slate-400 mb-6">接納情緒，溫柔陪伴。請選擇您當下的情緒成分與暖心配料，調配出一杯屬於您的「聖誕心境熱可可/暖心瓶」。</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- 左側：調配選項 -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-2">1. 選擇心境基底：</label>
+                            <div class="grid grid-cols-2 gap-2" id="g1-base-opts">
+                                <button onclick="setG1Base('沉穩舒心熱可可 🍫', '#5c220c')" class="g1-base-btn p-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-rose-400 text-xs font-medium text-left">沉穩舒心熱可可 🍫</button>
+                                <button onclick="setG1Base('溫柔釋放奶茶 ☕', '#853112')" class="g1-base-btn p-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-rose-400 text-xs font-medium text-left">溫柔釋放奶茶 ☕</button>
+                                <button onclick="setG1Base('平靜修復草本茶 🌿', '#064e3b')" class="g1-base-btn p-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-rose-400 text-xs font-medium text-left">平靜修復草本茶 🌿</button>
+                                <button onclick="setG1Base('希望微光拿鐵 🍮', '#92400e')" class="g1-base-btn p-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-rose-400 text-xs font-medium text-left">希望微光拿鐵 🍮</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-2">2. 加入情緒成分與配料（可複選）：</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 flex items-center gap-2 text-xs cursor-pointer">
+                                    <input type="checkbox" value="焦慮薑餅人 🍪" onchange="updateG1Toppings()" class="g1-top-chk text-rose-500 rounded"> 焦慮薑餅人 🍪
+                                </label>
+                                <label class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 flex items-center gap-2 text-xs cursor-pointer">
+                                    <input type="checkbox" value="疲憊雪花 ❄️" onchange="updateG1Toppings()" class="g1-top-chk text-rose-500 rounded"> 疲憊雪花 ❄️
+                                </label>
+                                <label class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 flex items-center gap-2 text-xs cursor-pointer">
+                                    <input type="checkbox" value="期待聖誕樹 🎄" onchange="updateG1Toppings()" class="g1-top-chk text-rose-500 rounded"> 期待聖誕樹 🎄
+                                </label>
+                                <label class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 flex items-center gap-2 text-xs cursor-pointer">
+                                    <input type="checkbox" value="孤單夜空 🌙" onchange="updateG1Toppings()" class="g1-top-chk text-rose-500 rounded"> 孤單夜空 🌙
+                                </label>
+                                <label class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 flex items-center gap-2 text-xs cursor-pointer col-span-2">
+                                    <input type="checkbox" value="微光星光 🌟" onchange="updateG1Toppings()" class="g1-top-chk text-rose-500 rounded"> 微光星光 🌟 (帶著對自己的祝福)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">3. 您的姓名/服勤代號：</label>
+                            <input type="text" id="g1-name" placeholder="例如：506義工 / 暖心夥伴" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-rose-400">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">4. 給這杯心境特調的一句話：</label>
+                            <textarea id="g1-msg" rows="2" placeholder="接納當下的每個情緒，謝謝自己今晚的付與陪伴..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-rose-400"></textarea>
+                        </div>
+
+                        <button onclick="generateG1Card()" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 font-bold text-sm shadow-lg hover:from-rose-500 hover:to-pink-500 transition">
+                            完成心境特調並生成卡片 ✨
+                        </button>
+                    </div>
+
+                    <!-- 右側：預覽與結果卡片 -->
+                    <div class="flex flex-col items-center justify-center p-6 bg-slate-950/60 rounded-2xl border border-slate-800 relative min-h-[300px]">
+                        
+                        <!-- 聖誕特調瓶即時視覺 -->
+                        <div id="g1-bottle-wrapper" class="mb-4 flex flex-col items-center">
+                            <div class="bottle-cap"></div>
+                            <div class="bottle-container relative">
+                                <div id="g1-liquid" class="bottle-liquid"></div>
+                                <!-- 即時漂浮配料與情緒圖示區 -->
+                                <div id="g1-topping-layer" class="absolute inset-0 flex flex-wrap items-center justify-center gap-2 p-2 z-10 text-xl pointer-events-none"></div>
+                            </div>
+                        </div>
+
+                        <div id="g1-placeholder" class="text-center text-slate-500">
+                            <p class="text-xs">點選左側基底與情緒成分，將即時呈現於特調瓶中 ✨</p>
+                        </div>
+
+                        <div id="g1-card" class="hidden w-full space-y-4 text-center mt-2">
+                            <h4 id="card-name" class="font-bold text-lg text-rose-300"></h4>
+                            <div class="bg-slate-900/80 p-4 rounded-xl border border-rose-500/20 text-xs text-left space-y-2">
+                                <p><span class="text-slate-400">心境基底：</span><span id="card-base" class="text-rose-200 font-bold"></span></p>
+                                <p><span class="text-slate-400">情緒成分：</span><span id="card-toppings" class="text-amber-200"></span></p>
+                                <p class="pt-2 border-t border-slate-800 text-slate-300 italic" id="card-msg"></p>
+                            </div>
+
+                            <button onclick="shareG1ToWall()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+                                💌 分享心境特調作品至暖心留言牆
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 遊戲二：聖誕情緒禮物盒 (Game 2 Section) -->
+        <section id="sec-game2" class="hidden space-y-6">
+            <button onclick="switchSection('welcome')" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 mb-2">
+                <i class="fa-solid fa-arrow-left"></i> 返回選單
+            </button>
+
+            <div class="bg-slate-900/60 backdrop-blur-md rounded-3xl p-6 md:p-8 border border-purple-500/30 shadow-2xl">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-purple-300 flex items-center gap-2">
+                            🎁 聖誕情緒禮物盒
+                        </h2>
+                        <p class="text-xs text-slate-400">拆開求助者的心聲，閱讀情緒感受，給予最合適的陪伴字句。</p>
+                    </div>
+                    <div class="text-xs bg-purple-950 px-3 py-1.5 rounded-full border border-purple-700 text-purple-300 font-bold" id="g2-progress">
+                        個案 1 / 3
+                    </div>
+                </div>
+
+                <!-- 禮物盒內容卡片 -->
+                <div id="g2-card-box" class="bg-slate-950/80 rounded-2xl p-6 border border-purple-500/20 space-y-6">
+                    <div class="space-y-2 border-b border-slate-800 pb-4">
+                        <span class="px-2.5 py-1 rounded bg-purple-500/20 text-purple-300 text-xs font-bold" id="g2-title"></span>
+                        <h3 class="text-lg font-bold text-slate-100 pt-2" id="g2-quote"></h3>
+                    </div>
+
+                    <!-- 步驟一：分辨情緒感受 -->
+                    <div class="space-y-3">
+                        <p class="text-xs font-bold text-slate-300">步驟一：請點擊試著體察求助者當下的情緒感受：</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2" id="g2-emotion-opts"></div>
+                        <div id="g2-emotion-hint" class="hidden text-xs font-medium pt-1"></div>
+                    </div>
+
+                    <!-- 步驟二：選擇陪伴字句 (預設隱藏) -->
+                    <div id="g2-reply-step" class="hidden space-y-3 pt-4 border-t border-slate-800">
+                        <p class="text-xs font-bold text-slate-300">步驟二：請選擇最能給予同理與支持的回答：</p>
+                        <div class="space-y-2" id="g2-options"></div>
+                        <div id="g2-reply-hint" class="hidden text-xs font-medium pt-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 遊戲三：點亮聖誕夜小鎮 (Game 3 Section) -->
+        <section id="sec-game3" class="hidden space-y-6">
+            <button onclick="switchSection('welcome')" class="text-xs text-slate-400 hover:text-white flex items-center gap-1 mb-2">
+                <i class="fa-solid fa-arrow-left"></i> 返回選單
+            </button>
+
+            <div class="bg-slate-900/60 backdrop-blur-md rounded-3xl p-6 md:p-8 border border-amber-500/30 shadow-2xl relative overflow-hidden">
+                
+                <!-- 聖誕老人飛越頂部 -->
+                <div class="santa-fly absolute top-4 left-0 text-3xl pointer-events-none z-20">
+                    🎅🛷🦌✨
+                </div>
+
+                <div class="text-center space-y-2 mb-8">
+                    <h2 class="text-2xl font-bold text-amber-300 flex items-center justify-center gap-2">
+                        🕯️ 點亮聖誕夜小鎮
+                    </h2>
+                    <p class="text-xs text-slate-400">點擊小鎮中的各個房間閱讀祝福語，並點亮熱線房的 5 個義工座位，解鎖璀璨聖誕樹！</p>
+                </div>
+
+                <!-- 小鎮地圖廣角展現 -->
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+                    <!-- 房間 1 -->
+                    <div onclick="openG3Modal(1)" class="bg-slate-800/80 p-4 rounded-2xl border border-amber-500/30 hover:border-amber-400 cursor-pointer text-center space-y-2 transition transform hover:scale-105">
+                        <div id="g3-icon-1" class="text-4xl opacity-50 transition">🎨</div>
+                        <h4 class="font-bold text-sm text-slate-200">活動室</h4>
+                        <span id="g3-status-1" class="inline-block text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-400">未點亮</span>
+                    </div>
+                    <!-- 房間 2 -->
+                    <div onclick="openG3Modal(2)" class="bg-slate-800/80 p-4 rounded-2xl border border-amber-500/30 hover:border-amber-400 cursor-pointer text-center space-y-2 transition transform hover:scale-105">
+                        <div id="g3-icon-2" class="text-4xl opacity-50 transition">🏠</div>
+                        <h4 class="font-bold text-sm text-slate-200">面談室</h4>
+                        <span id="g3-status-2" class="inline-block text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-400">未點亮</span>
+                    </div>
+                    <!-- 房間 3 (熱線房 - 核心重點) -->
+                    <div onclick="openG3Modal(3)" class="bg-slate-800/80 p-4 rounded-2xl border border-rose-500/50 hover:border-rose-400 cursor-pointer text-center space-y-2 transition transform hover:scale-105 ring-2 ring-rose-500/20">
+                        <div id="g3-icon-3" class="text-4xl opacity-50 transition">📞</div>
+                        <h4 class="font-bold text-sm text-rose-300">熱線房 (5座位)</h4>
+                        <span id="g3-status-3" class="inline-block text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-300 font-bold">0 / 5 點亮</span>
+                    </div>
+                    <!-- 房間 4 -->
+                    <div onclick="openG3Modal(4)" class="bg-slate-800/80 p-4 rounded-2xl border border-amber-500/30 hover:border-amber-400 cursor-pointer text-center space-y-2 transition transform hover:scale-105">
+                        <div id="g3-icon-4" class="text-4xl opacity-50 transition">🕯️</div>
+                        <h4 class="font-bold text-sm text-slate-200">聖誕街燈</h4>
+                        <span id="g3-status-4" class="inline-block text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-400">未點亮</span>
+                    </div>
+                    <!-- 房間 5 -->
+                    <div onclick="openG3Modal(5)" class="bg-slate-800/80 p-4 rounded-2xl border border-amber-500/30 hover:border-amber-400 cursor-pointer text-center space-y-2 transition transform hover:scale-105">
+                        <div id="g3-icon-5" class="text-4xl opacity-50 transition">🛋️</div>
+                        <h4 class="font-bold text-sm text-slate-200">休息房</h4>
+                        <span id="g3-status-5" class="inline-block text-[10px] px-2 py-0.5 rounded bg-slate-700 text-slate-400">未點亮</span>
+                    </div>
+                </div>
+
+                <!-- 慶典視覺解鎖區域 -->
+                <div id="g3-celebration" class="hidden text-center py-8 bg-gradient-to-b from-amber-950/40 to-slate-900/80 rounded-2xl border border-amber-500/40 space-y-4">
+                    <div class="text-6xl animate-bounce">🎄✨</div>
+                    <h3 class="text-2xl font-bold text-amber-300">全鎮燈火輝煌！亮起全天候陪伴之光</h3>
+                    <p class="text-xs text-slate-300 max-w-md mx-auto">
+                        謝謝您點亮了熱線房的所有座位！每一個座位上的燈光，都代表著一位熱線義工無私的傾聽與守護。
+                    </p>
+                    <button onclick="switchSection('welcome')" class="px-6 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 font-bold text-xs text-slate-950 shadow-lg transition">
+                        返回首頁前往暖心留言牆 💌
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="relative z-10 border-t border-slate-800 py-6 text-center text-xs text-slate-500 space-y-2">
+        <p>聖誕熱線陪伴夜 – 預防自殺與情緒支援熱線義工限定小遊戲</p>
+    </footer>
+
+    <!-- 彈窗 1：遊戲三房間詳情 Modal -->
+    <div id="modal-g3" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-amber-500/40 rounded-3xl p-6 max-w-md w-full space-y-4 relative">
+            <button onclick="closeG3Modal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <div id="g3-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- 彈窗 2：一般獎勵與提示 Modal -->
+    <div id="modal-alert" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-rose-500/40 rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
+            <div id="alert-icon" class="text-5xl">🎄</div>
+            <h3 id="alert-title" class="text-xl font-bold text-rose-300"></h3>
+            <p id="alert-msg" class="text-xs text-slate-300 leading-relaxed"></p>
+            <div id="alert-actions" class="space-y-2">
+                <button onclick="closeAlertModal()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-bold text-xs text-white transition">
+                    確定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 3：我要留言 Modal -->
+    <div id="modal-post" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-rose-500/40 rounded-3xl p-6 max-w-md w-full space-y-4 relative">
+            <button onclick="closePostModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-lg font-bold text-rose-300">💌 留下您的暖心祝福</h3>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-300 mb-1 font-bold">您的暱稱 / 服勤代號：</label>
+                    <input type="text" id="post-name" placeholder="例如：508義工 / 熱線夥伴" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-rose-400">
+                </div>
+                <div>
+                    <label class="block text-slate-300 mb-1 font-bold">給義工夥伴們的祝福：</label>
+                    <textarea id="post-msg" rows="3" placeholder="辛苦了！感謝大家24小時不間斷的守護，願大家聖誕快樂、平平安安！" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-rose-400"></textarea>
+                </div>
+                <button onclick="submitPost()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 font-bold text-xs text-white shadow-md transition">
+                    發布暖心祝福 ✨
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 4：管理員 Modal (不顯示預設密碼提示) -->
+    <div id="modal-admin" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-sm w-full space-y-4 relative">
+            <button onclick="closeAdminModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-lg font-bold text-slate-200">⚙️ 管理員後台</h3>
+            
+            <div id="admin-login-box" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1">請輸入管理密碼：</label>
+                    <input type="password" id="admin-pwd" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-rose-400">
+                </div>
+                <button onclick="loginAdmin()" class="w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold text-xs text-white transition">
+                    登入管理
+                </button>
+            </div>
+
+            <div id="admin-content" class="hidden space-y-3 text-xs">
+                <p class="text-emerald-400 font-bold">✓ 已成功登入管理員系統</p>
+                <button onclick="clearAllPosts()" class="w-full py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-200 font-bold border border-rose-700 transition">
+                    清空暖心留言牆
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 全域邏輯與控制 -->
+    <script>
+        // 全域變數
+        let currentSection = 'welcome';
+        let g1SelectedBase = '';
+        let currentG2Index = 0;
+        let g3LitRooms = new Set();
+        let g3LitSeats = new Set();
+
+        // 預設留言資料
+        let wallPosts = [
+            { id: 1, name: "505義工", text: "願每位在寒夜服勤的夥伴都能被溫暖包圍，聖誕快樂！", time: "12/24 22:30", isCard: false },
+            { id: 2, name: "夜班守護者", text: "謝謝大家24小時不間斷的守護，今晚的熱可可特別暖心！✨", time: "12/24 23:15", isCard: false }
+        ];
+
+        // 音樂合成器 (Web Audio API 柔和連續聖誕樂曲)
+        let audioCtx = null;
+        let isMusicPlaying = false;
+        let musicTimer = null;
+        let currentNoteIdx = 0;
+
+        // 豐富連貫的聖誕經典旋律音高與時值 (Hz, Duration, Gap)
+        const christmasMelody = [
+            // Jingle Bells 第一段 (連貫流暢)
+            { f: 659.25, d: 0.35 }, { f: 659.25, d: 0.35 }, { f: 659.25, d: 0.7 },
+            { f: 659.25, d: 0.35 }, { f: 659.25, d: 0.35 }, { f: 659.25, d: 0.7 },
+            { f: 659.25, d: 0.35 }, { f: 783.99, d: 0.35 }, { f: 523.25, d: 0.4 }, { f: 587.33, d: 0.35 }, { f: 659.25, d: 1.1 },
+            // Jingle Bells 第二段
+            { f: 698.46, d: 0.35 }, { f: 698.46, d: 0.35 }, { f: 698.46, d: 0.4 }, { f: 698.46, d: 0.35 },
+            { f: 698.46, d: 0.35 }, { f: 659.25, d: 0.35 }, { f: 659.25, d: 0.35 }, { f: 659.25, d: 0.35 },
+            { f: 783.99, d: 0.35 }, { f: 783.99, d: 0.35 }, { f: 698.46, d: 0.35 }, { f: 587.33, d: 0.35 }, { f: 523.25, d: 1.2 },
+            // 轉調間奏和聲
+            { f: 392.00, d: 0.5 }, { f: 523.25, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 783.99, d: 1.0 }
+        ];
+
+        function toggleMusic() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            if (isMusicPlaying) {
+                isMusicPlaying = false;
+                if (musicTimer) clearInterval(musicTimer);
+                document.getElementById('music-text').innerText = '播放聖誕音樂';
+            } else {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                isMusicPlaying = true;
+                document.getElementById('music-text').innerText = '關閉聖誕音樂';
+                currentNoteIdx = 0;
+                playContinuousMusic();
+            }
+        }
+
+        function playContinuousMusic() {
+            if (!isMusicPlaying || !audioCtx) return;
+
+            function scheduleNextNote() {
+                if (!isMusicPlaying) return;
+
+                let note = christmasMelody[currentNoteIdx];
+                try {
+                    // 主音高 Oscillator
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    
+                    // 副和聲 Oscillator (增加豐富度與水晶感)
+                    let subOsc = audioCtx.createOscillator();
+                    let subGain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    subOsc.type = 'triangle';
+
+                    osc.frequency.setValueAtTime(note.f, audioCtx.currentTime);
+                    subOsc.frequency.setValueAtTime(note.f / 2, audioCtx.currentTime); // 低八度溫柔和聲
+
+                    // 音量平滑包絡 (Attack, Sustain, Decay - 音樂不間斷重疊)
+                    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.07, audioCtx.currentTime + 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + note.d + 0.3);
+
+                    subGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                    subGain.gain.linearRampToValueAtTime(0.02, audioCtx.currentTime + 0.08);
+                    subGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + note.d + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    subOsc.connect(subGain);
+                    subGain.connect(audioCtx.destination);
+
+                    osc.start();
+                    subOsc.start();
+                    osc.stop(audioCtx.currentTime + note.d + 0.4);
+                    subOsc.stop(audioCtx.currentTime + note.d + 0.4);
+                } catch(e) {}
+
+                currentNoteIdx = (currentNoteIdx + 1) % christmasMelody.length;
+                
+                // 計算下一個音符觸發時間，達到緊密連貫流暢的效果
+                let nextDelay = (note.d * 850); 
+                musicTimer = setTimeout(scheduleNextNote, nextDelay);
+            }
+
+            scheduleNextNote();
+        }
+
+        // 頁面切換
+        function switchSection(secId) {
+            currentSection = secId;
+            document.getElementById('sec-welcome').classList.add('hidden');
+            document.getElementById('sec-game1').classList.add('hidden');
+            document.getElementById('sec-game2').classList.add('hidden');
+            document.getElementById('sec-game3').classList.add('hidden');
+
+            const target = document.getElementById(`sec-${secId}`);
+            if (target) {
+                target.classList.remove('hidden');
+            }
+
+            if (secId === 'welcome') {
+                renderWall();
+            } else if (secId === 'game2') {
+                initG2();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 渲染留言牆
+        function renderWall() {
+            let container = document.getElementById('wall-list');
+            if (!container) return;
+
+            container.innerHTML = '';
+            wallPosts.forEach(post => {
+                let div = document.createElement('div');
+                div.className = "p-4 rounded-2xl bg-slate-950/70 border border-rose-500/20 space-y-2 text-xs shadow-md";
+
+                if (post.isCard) {
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span class="font-bold text-rose-300">☕ ${post.name}</span>
+                            <span class="text-[10px] text-slate-500">${post.time}</span>
+                        </div>
+                        <div class="text-slate-300 space-y-1">
+                            <p><span class="text-slate-500">基底：</span><span class="text-rose-200 font-bold">${post.base}</span></p>
+                            <p><span class="text-slate-500">配料：</span><span class="text-amber-200">${post.toppings}</span></p>
+                            <p class="pt-1 text-slate-200 italic">${post.text}</p>
+                        </div>
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span class="font-bold text-rose-300">💌 ${post.name}</span>
+                            <span class="text-[10px] text-slate-500">${post.time}</span>
+                        </div>
+                        <p class="text-slate-200 pt-1 leading-relaxed">${post.text}</p>
+                    `;
+                }
+                container.appendChild(div);
+            });
+        }
+
+        // 4. 遊戲一：聖誕暖心特調瓶 logic (即時同步)
+        function setG1Base(baseName, colorHex) {
+            g1SelectedBase = baseName;
+            document.querySelectorAll('.g1-base-btn').forEach(btn => {
+                btn.classList.remove('border-rose-500', 'bg-rose-950/40', 'text-rose-300');
+                if (btn.innerText.includes(baseName.split(' ')[0])) {
+                    btn.classList.add('border-rose-500', 'bg-rose-950/40', 'text-rose-300');
+                }
+            });
+
+            // 即時更新瓶內液體高度與顏色
+            let liquid = document.getElementById('g1-liquid');
+            if (liquid) {
+                liquid.style.height = '75%';
+                liquid.style.background = `linear-gradient(180deg, ${colorHex} 0%, #1e1b4b 100%)`;
+            }
+        }
+
+        function updateG1Toppings() {
+            let toppingLayer = document.getElementById('g1-topping-layer');
+            if (!toppingLayer) return;
+
+            let icons = [];
+            document.querySelectorAll('.g1-top-chk:checked').forEach(c => {
+                let val = c.value;
+                if (val.includes('棉花糖')) icons.push('☁️');
+                if (val.includes('糖霜星')) icons.push('🌟');
+                if (val.includes('手杖糖')) icons.push('🍬');
+                if (val.includes('薑餅人')) icons.push('🍪');
+            });
+
+            toppingLayer.innerHTML = icons.map(icon => `<span class="animate-bounce">${icon}</span>`).join('');
+        }
+
+        function generateG1Card() {
+            if (!g1SelectedBase) {
+                showAlert('請選擇基底', '請先選擇一款專屬的特調基底喔！');
+                return;
+            }
+
+            let name = document.getElementById('g1-name').value.trim() || '暖心熱線義工';
+            let userMsg = document.getElementById('g1-msg').value.trim();
+            let tops = [];
+            document.querySelectorAll('.g1-top-chk:checked').forEach(c => tops.push(c.value));
+            let topStr = tops.length > 0 ? tops.join('、') : '純粹濃郁心意 💫';
+
+            // 根據選取的基底與情緒成分，動態生成專屬陪伴語句
+            let dynamicMsg = "";
+            if (userMsg) {
+                dynamicMsg = userMsg;
+            } else {
+                let msgParts = [];
+
+                // 根據基底給予專屬寄語
+                if (g1SelectedBase.includes('熱可可')) msgParts.push('用可可的香甜撫平今晚的忙碌');
+                else if (g1SelectedBase.includes('奶茶')) msgParts.push('讓奶茶的溫柔包覆心中的疲憊');
+                else if (g1SelectedBase.includes('草本茶')) msgParts.push('在草本清香中找回寧靜與呼吸');
+                else if (g1SelectedBase.includes('拿鐵')) msgParts.push('讓濃郁咖啡香點亮深夜的希望');
+
+                // 根據情緒成分給予貼心同理
+                if (topStr.includes('焦慮薑餅人')) msgParts.push('允許焦慮存在，您已經做得很好了');
+                if (topStr.includes('疲憊雪花')) msgParts.push('接納自己的疲憊，服勤後請好好休息');
+                if (topStr.includes('期待聖誕樹')) msgParts.push('懷抱對生命的期待，持續發光');
+                if (topStr.includes('孤單夜空')) msgParts.push('在漆黑夜空中，我們彼此遙相守護');
+                if (topStr.includes('微光星光')) msgParts.push('願微光伴您前行，平安順心');
+
+                if (msgParts.length > 0) {
+                    dynamicMsg = msgParts.join('，') + '。❤️';
+                } else {
+                    dynamicMsg = '謝謝辛苦服勤的自己，願平安與溫暖常伴身旁！✨';
+                }
+            }
+
+            document.getElementById('card-name').innerText = `${name} 的特調瓶`;
+            document.getElementById('card-base').innerText = g1SelectedBase;
+            document.getElementById('card-toppings').innerText = topStr;
+            document.getElementById('card-msg').innerText = `「${dynamicMsg}」`;
+
+            let placeholder = document.getElementById('g1-placeholder');
+            let card = document.getElementById('g1-card');
+            if (placeholder) placeholder.classList.add('hidden');
+            if (card) card.classList.remove('hidden');
+        }
+
+        function shareG1ToWall() {
+            let name = document.getElementById('g1-name').value.trim() || '暖心熱線義工';
+            let cardMsgText = document.getElementById('card-msg').innerText.replace(/^「|」$/g, '');
+            let tops = [];
+            document.querySelectorAll('.g1-top-chk:checked').forEach(c => tops.push(c.value));
+            let topStr = tops.length > 0 ? tops.join('、') : '純粹濃郁心意 💫';
+
+            let now = new Date();
+            let timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            wallPosts.unshift({
+                id: Date.now(),
+                name: `${name} 的特調瓶`,
+                base: g1SelectedBase,
+                toppings: topStr,
+                text: `「${cardMsgText}」`,
+                time: timeStr,
+                isCard: true
+            });
+
+            switchSection('welcome');
+            setTimeout(() => {
+                let wallElem = document.getElementById('sec-wall-in-welcome');
+                if (wallElem) wallElem.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+
+        // 5. 遊戲二：聖誕情緒禮物盒 logic (含感受選擇、溫柔提示與獎勵彈窗)
+        const g2Questions = [
+            {
+                title: "個案一：失落的聖誕夜",
+                quote: "「街上大家都在慶祝聖誕節，只有我自己一個人待在房間裡，覺得自己好像被全世界拋下了...」",
+                emotions: [
+                    { text: "孤單、被遺棄感與深深的失落", isCorrect: true, hint: "完全正確！您精準捕捉到了求助者孤獨與被拋下的傷感。" },
+                    { text: "憤怒與對旁人的敵意", isCorrect: false, hint: "提示：求助者更多表達的是內心的孤獨與落寞，而非憤怒喔。" },
+                    { text: "平靜與享受獨處時間", isCorrect: false, hint: "提示：求助者提到『被全世界拋下』，感受偏向難過與寂寞喔。" }
+                ],
+                options: [
+                    { text: "聽起來在熱鬧的節日裡，一個人待著讓您感到格外的孤單與失落，謝謝您願意與我分享。", isCorrect: true, hint: "極具同理心的回應！準確反映了對方的孤獨與失落感。" },
+                    { text: "不會啦！聖誕節一個人也很自由啊，您可以看電影打發時間嘛！", isCorrect: false, hint: "提示：直接建議可能會讓對方覺得自己的失落情緒被否定了。" },
+                    { text: "大家其實只是表面開心而已，您不需要太在意別人的生活啦。", isCorrect: false, hint: "提示：嘗試開導或比較，容易讓對方收回想表達的心聲。" }
+                ]
+            },
+            {
+                title: "個案二：壓力的負荷",
+                quote: "「最近生活和工作壓力好大，我覺得自己快撐不下去了，但又不敢跟家人說...」",
+                emotions: [
+                    { text: "焦慮、沉重負荷與孤立無援感", isCorrect: true, hint: "非常敏銳！求助者正在獨自承受龐大的壓力與無助感。" },
+                    { text: "對工作單位的仇恨與不滿", isCorrect: false, hint: "提示：求助者表達的是喘不過氣的壓力與不敢訴說的無力感。" },
+                    { text: "無所謂與不在乎的冷漠", isCorrect: false, hint: "提示：對方提到了『快撐不下去』，內心其實非常焦慮喔。" }
+                ],
+                options: [
+                    { text: "您身上扛了好多壓力，又擔心家人受影響而選擇自己苦撐，這真的非常艱辛...", isCorrect: true, hint: "溫柔地看見並同理求助者的貼心與內心龐大的無力感。" },
+                    { text: "壓力大就要多運動紓壓啊，一直悶著想只會越來越糟糕喔！", isCorrect: false, hint: "提示：直接給予命令或建議可能會增加對方的挫折感。" },
+                    { text: "家人一定會理解您的，您直接跟他們講清楚不就好了嗎？", isCorrect: false, hint: "提示：簡化了對方內心的顧慮與難處。" }
+                ]
+            },
+            {
+                title: "個案三：自責的心結",
+                quote: "「是不是因為我做得不夠好，所以大家才都不喜歡我... 我真的覺得自己很失敗。」",
+                emotions: [
+                    { text: "自責、自我懷疑與深沉的無價值感", isCorrect: true, hint: "完全正確！您深刻理解到了對方內心對自我價值的動搖。" },
+                    { text: "對他人的傲慢與指責", isCorrect: false, hint: "提示：對方正陷入深深的自責與檢討自己。" },
+                    { text: "興奮與對未來的期待", isCorrect: false, hint: "提示：求助者目前正受『覺得自己很失敗』的負面情緒困擾。" }
+                ],
+                options: [
+                    { text: "這段時間您一定承受了許多懷疑，覺得自己不夠好，這種感覺一定讓您很受傷吧。", isCorrect: true, hint: "深深地陪伴對方當下的受傷感受，給予充分接納。" },
+                    { text: "您怎麼會這麼想呢？您明明就很棒，要有自信一點才對！", isCorrect: false, hint: "提示：強加正面思考有時無法撫平深層的自我懷疑。" },
+                    { text: "別想太多，明天又是新的一天，睡一覺就沒事了！", isCorrect: false, hint: "提示：過快安慰或轉移話題可能會讓對方感到被忽略。" }
+                ]
+            }
+        ];
+
+        function initG2() {
+            currentG2Index = 0;
+            renderG2Question();
+        }
+
+        function renderG2Question() {
+            let q = g2Questions[currentG2Index];
+            document.getElementById('g2-progress').innerText = `個案 ${currentG2Index + 1} / 3`;
+            document.getElementById('g2-title').innerText = q.title;
+            document.getElementById('g2-quote').innerText = q.quote;
+
+            // 隱藏第二步，重置提示
+            document.getElementById('g2-reply-step').classList.add('hidden');
+            let emoHint = document.getElementById('g2-emotion-hint');
+            let repHint = document.getElementById('g2-reply-hint');
+            emoHint.classList.add('hidden');
+            repHint.classList.add('hidden');
+
+            // 渲染步驟一：感受選項
+            let emoContainer = document.getElementById('g2-emotion-opts');
+            emoContainer.innerHTML = '';
+            q.emotions.forEach(emo => {
+                let btn = document.createElement('button');
+                btn.className = 'p-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-purple-400 text-xs font-medium text-left text-purple-200 transition';
+                btn.innerText = emo.text;
+                btn.onclick = () => selectG2Emotion(emo, btn);
+                emoContainer.appendChild(btn);
+            });
+
+            // 渲染步驟二：陪伴回答選項
+            let repContainer = document.getElementById('g2-options');
+            repContainer.innerHTML = '';
+            q.options.forEach(opt => {
+                let btn = document.createElement('button');
+                btn.className = 'w-full p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-purple-400 text-xs text-left text-slate-200 transition leading-relaxed';
+                btn.innerText = opt.text;
+                btn.onclick = () => selectG2Reply(opt, btn);
+                repContainer.appendChild(btn);
+            });
+        }
+
+        function selectG2Emotion(emo, btn) {
+            let hint = document.getElementById('g2-emotion-hint');
+            hint.innerText = emo.hint;
+            hint.className = `text-xs font-medium pt-1 ${emo.isCorrect ? 'text-emerald-400' : 'text-amber-300'}`;
+            hint.classList.remove('hidden');
+
+            if (emo.isCorrect) {
+                document.getElementById('g2-reply-step').classList.remove('hidden');
+            }
+        }
+
+        function selectG2Reply(opt, btn) {
+            let hint = document.getElementById('g2-reply-hint');
+            hint.innerText = opt.hint;
+            hint.className = `text-xs font-medium pt-1 ${opt.isCorrect ? 'text-emerald-400' : 'text-amber-300'}`;
+            hint.classList.remove('hidden');
+
+            if (opt.isCorrect) {
+                setTimeout(() => {
+                    currentG2Index++;
+                    if (currentG2Index < g2Questions.length) {
+                        renderG2Question();
+                    } else {
+                        showG2RewardModal();
+                    }
+                }, 1800);
+            }
+        }
+
+        function showG2RewardModal() {
+            document.getElementById('alert-icon').innerText = '🎄✨';
+            document.getElementById('alert-title').innerText = '成功解鎖【愛心聖誕樹】！';
+            document.getElementById('alert-msg').innerText = '謝謝您用心的溫柔傾聽！您展現的敏銳同理心與溫暖陪伴，是求助者在寒夜裡最珍貴的聖誕禮物！❤️';
+            
+            let actions = document.getElementById('alert-actions');
+            actions.innerHTML = `
+                <button onclick="switchSection('game3'); closeAlertModal();" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 font-bold text-xs text-slate-950 transition">
+                    🌟 前往遊戲三：點亮聖誕夜小鎮
+                </button>
+                <button onclick="switchSection('welcome'); closeAlertModal();" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-xs text-slate-300 transition">
+                    返回首頁看留言牆 💌
+                </button>
+            `;
+            document.getElementById('modal-alert').classList.remove('hidden');
+        }
+
+        // 連續音樂播放 logic (連續水晶流暢音效)
+        function playChristmasNotes() {
+            if (!isMusicPlaying || !audioCtx) return;
+
+            const melody = [
+                { f: 523.25, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 783.99, d: 0.5 }, { f: 1046.50, d: 0.8 },
+                { f: 880.00, d: 0.5 }, { f: 659.25, d: 0.5 }, { f: 783.99, d: 0.9 }
+            ];
+
+            let now = audioCtx.currentTime;
+            melody.forEach((note, idx) => {
+                try {
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(note.f, now + (idx * 0.45));
+                    
+                    gain.gain.setValueAtTime(0.001, now + (idx * 0.45));
+                    gain.gain.linearRampToValueAtTime(0.06, now + (idx * 0.45) + 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + (idx * 0.45) + note.d + 0.4);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now + (idx * 0.45));
+                    osc.stop(now + (idx * 0.45) + note.d + 0.5);
+                } catch(e) {}
+            });
+        }
+
+        // 遊戲一：即時同步情緒標籤
+        function updateG1Toppings() {
+            let toppingLayer = document.getElementById('g1-topping-layer');
+            if (!toppingLayer) return;
+
+            let icons = [];
+            document.querySelectorAll('.g1-top-chk:checked').forEach(c => {
+                let val = c.value;
+                if (val.includes('焦慮薑餅人')) icons.push('🍪');
+                if (val.includes('疲憊雪花')) icons.push('❄️');
+                if (val.includes('期待聖誕樹')) icons.push('🎄');
+                if (val.includes('孤單夜空')) icons.push('🌙');
+                if (val.includes('微光星光')) icons.push('🌟');
+            });
+
+            toppingLayer.innerHTML = icons.map(icon => `<span class="animate-pulse">${icon}</span>`).join('');
+        }
+
+        // 6. 遊戲三：資料與彈窗 logic
+        const g3RoomData = {
+            1: { title: "🎨 活動室", msg: "這裡記錄著熱線團隊每一次溫暖的培訓與交流，謝謝大家共同成長！" },
+            2: { title: "🏠 面談室", msg: "實體陪伴與對話的空間，給予求助者滿滿的面對面安全感與尊重。" },
+            3: { title: "📞 熱線房", msg: "點亮 505、506、507、508、510 座位！24 小時守護全天候輪值的重要崗位。" },
+            4: { title: "🕯️ 聖誕街燈", msg: "點亮小鎮街燈，象徵在最漆黑的深夜裡，熱線永遠發出溫暖微光。" },
+            5: { title: "🛋️ 休息房", msg: "服勤後的療癒小天地，請夥伴們好好歇息、喝杯熱茶修復心靈。" }
+        };
+
+        const g3RoomOptions = {
+            1: [
+                "願活動室充滿歡笑，凝聚每一位夥伴的心！",
+                "感謝團隊在背後默默支持與籌備！",
+                "願溫暖的氛圍傳遞給所有來到這裡的人。"
+            ],
+            2: [
+                "願每位前來面談者都能感到被溫柔接納。",
+                "感謝面談義工用專注與愛包容傷痛。",
+                "願這裡成為化解憂傷的避風港。"
+            ],
+            4: [
+                "深夜的街燈隨時為迷茫的心引路。",
+                "願這道光點亮城市的每個寒冷角落。",
+                "謝謝在漆黑中為他人指明方向的您。"
+            ],
+            5: [
+                "辛苦了！請在休息房好好喝杯熱茶修復心靈。",
+                "記得給予辛苦陪伴他人的自己一個深深的擁抱。",
+                "願您在這份安寧中獲得飽滿能量。"
+            ]
+        };
+
+        function openG3Modal(roomId) {
+            let room = g3RoomData[roomId];
+            let content = document.getElementById('g3-modal-content');
+            
+            if (roomId === 3) {
+                // 熱線房：座位點燈
+                const seats = [505, 506, 507, 508, 510];
+                let seatBtns = seats.map(seat => {
+                    let isLit = g3LitSeats.has(seat);
+                    return `
+                        <button onclick="toggleG3Seat(${seat})" class="p-3 rounded-xl border text-xs font-bold transition ${isLit ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-md' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+                            ${seat} 座位 ${isLit ? '💡 (已點亮)' : '⚪ (未點亮)'}
+                        </button>
+                    `;
+                }).join('');
+
+                content.innerHTML = `
+                    <h3 class="text-xl font-bold text-amber-300 flex items-center gap-2">📞 熱線房</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">${room.msg}</p>
+                    <div class="grid grid-cols-2 gap-2 pt-2">${seatBtns}</div>
+                `;
+            } else {
+                let isLit = g3LitRooms.has(roomId);
+                let opts = g3RoomOptions[roomId] || [];
+                let optBtns = opts.map((opt, i) => `
+                    <label class="p-2.5 rounded-xl bg-slate-800 border border-slate-700 flex items-start gap-2 text-xs text-slate-200 cursor-pointer hover:border-amber-400 transition">
+                        <input type="radio" name="g3-wish-${roomId}" value="${opt}" ${i===0 ? 'checked' : ''} class="mt-0.5 text-amber-500">
+                        <span>${opt}</span>
+                    </label>
+                `).join('');
+
+                content.innerHTML = `
+                    <h3 class="text-xl font-bold text-amber-300 flex items-center gap-2">${room.title}</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed mb-2">${room.msg}</p>
+                    
+                    <div class="space-y-2 mb-4 text-left">
+                        <p class="text-xs font-bold text-amber-200">請選擇一句您想送給該空間的祝福語：</p>
+                        ${optBtns}
+                    </div>
+
+                    <button onclick="toggleG3Room(${roomId})" class="w-full py-2.5 rounded-xl font-bold text-xs transition ${isLit ? 'bg-amber-500/20 border border-amber-400 text-amber-300' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'}">
+                        ${isLit ? '💡 已點亮此空間' : '選擇祝福並點亮燈火 ✨'}
+                    </button>
+                `;
+            }
+
+            document.getElementById('modal-g3').classList.remove('hidden');
+        }
+
+        function closeG3Modal() {
+            document.getElementById('modal-g3').classList.add('hidden');
+        }
+
+        function toggleG3Room(roomId) {
+            g3LitRooms.add(roomId);
+            let icon = document.getElementById(`g3-icon-${roomId}`);
+            let status = document.getElementById(`g3-status-${roomId}`);
+            if (icon) icon.classList.remove('opacity-50');
+            if (status) {
+                status.innerText = '已點亮';
+                status.className = 'inline-block text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30';
+            }
+            closeG3Modal();
+        }
+
+        function toggleG3Seat(seat) {
+            if (g3LitSeats.has(seat)) {
+                g3LitSeats.delete(seat);
+            } else {
+                g3LitSeats.add(seat);
+            }
+
+            let status3 = document.getElementById('g3-status-3');
+            let icon3 = document.getElementById('g3-icon-3');
+            if (status3) {
+                status3.innerText = `${g3LitSeats.size} / 5 點亮`;
+            }
+
+            if (g3LitSeats.size === 5) {
+                if (icon3) icon3.classList.remove('opacity-50');
+                closeG3Modal();
+                document.getElementById('g3-celebration').classList.remove('hidden');
+                showAlert('🎄 璀璨聖誕樹華麗綻放！', '太棒了！您成功點亮了熱線房所有的服勤座位！飛越夜空的聖誕老人 🎅✨ 與璀璨聖誕樹正在為您祝福！');
+            } else {
+                openG3Modal(3);
+            }
+        }
+
+        // 7. 留言Modal邏輯
+        function openPostModal() {
+            document.getElementById('modal-post').classList.remove('hidden');
+        }
+        function closePostModal() {
+            document.getElementById('modal-post').classList.add('hidden');
+        }
+        function submitPost() {
+            let name = document.getElementById('post-name').value.trim() || '熱線義工夥伴';
+            let msg = document.getElementById('post-msg').value.trim();
+
+            if (!msg) {
+                alert('請填寫祝福內容！');
+                return;
+            }
+
+            let now = new Date();
+            let timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            wallPosts.unshift({
+                id: Date.now(),
+                name: name,
+                text: msg,
+                time: timeStr,
+                isCard: false
+            });
+
+            closePostModal();
+            renderWall();
+            document.getElementById('post-msg').value = '';
+        }
+
+        // 8. 通用 Alert Modal
+        function showAlert(title, msg) {
+            document.getElementById('alert-icon').innerText = '🎄';
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-msg').innerText = msg;
+            
+            let actions = document.getElementById('alert-actions');
+            actions.innerHTML = `
+                <button onclick="closeAlertModal()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 font-bold text-xs text-white transition">
+                    確定
+                </button>
+            `;
+            document.getElementById('modal-alert').classList.remove('hidden');
+        }
+        function closeAlertModal() {
+            document.getElementById('modal-alert').classList.add('hidden');
+        }
+
+        // 9. 管理員 Modal (隱藏密碼)
+        function openAdminModal() {
+            document.getElementById('modal-admin').classList.remove('hidden');
+        }
+        function closeAdminModal() {
+            document.getElementById('modal-admin').classList.add('hidden');
+        }
+        function loginAdmin() {
+            let pwd = document.getElementById('admin-pwd').value;
+            if (pwd === 'volunteer2026') {
+                document.getElementById('admin-login-box').classList.add('hidden');
+                document.getElementById('admin-content').classList.remove('hidden');
+            } else {
+                alert('密碼錯誤！');
+            }
+        }
+        function clearAllPosts() {
+            wallPosts = [];
+            renderWall();
+            alert('已清空留言牆');
+        }
+
+        // 10. 初始化雪花飄落特效
+        function initSnow() {
+            const container = document.getElementById('snow-container');
+            const count = 30;
+            for (let i = 0; i < count; i++) {
+                let flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.innerText = '❄';
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.animationDuration = `${5 + Math.random() * 7}s`;
+                flake.style.animationDelay = `${Math.random() * 5}s`;
+                flake.style.fontSize = `${10 + Math.random() * 14}px`;
+                container.appendChild(flake);
+            }
+        }
+
+        window.onload = function() {
+            initSnow();
+            renderWall();
+        };
+    </script>
+</body>
+</html>
