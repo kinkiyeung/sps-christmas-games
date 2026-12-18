@@ -272,7 +272,7 @@
 
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">4. 給這杯心境特調的一句話：</label>
-                            <textarea id="g1-msg" rows="2" placeholder="接納當下的每個情緒，謝謝自己今晚的付與陪伴..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-rose-400"></textarea>
+                            <textarea id="g1-msg" rows="2" placeholder="接納當下的每個情緒，謝謝自己今晚的付出與陪伴..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white focus:outline-none focus:border-rose-400"></textarea>
                         </div>
 
                         <button onclick="generateG1Card()" class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 font-bold text-sm shadow-lg hover:from-rose-500 hover:to-pink-500 transition">
@@ -493,15 +493,27 @@
 
             <div id="admin-content" class="hidden space-y-3 text-xs">
                 <p class="text-emerald-400 font-bold">✓ 已成功登入管理員系統</p>
+                <p class="text-slate-400 text-[11px]">您現在可以直接在首頁留言牆上點擊每則留言的「刪除」按鈕，或在下方管理列表逐筆移除：</p>
+                <div id="admin-post-list" class="max-h-48 overflow-y-auto space-y-2 pr-1"></div>
                 <button onclick="clearAllPosts()" class="w-full py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-200 font-bold border border-rose-700 transition">
-                    清空暖心留言牆
+                    清空全部留言牆
                 </button>
             </div>
         </div>
     </div>
 
     <!-- JavaScript 全域邏輯與控制 -->
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isAdminLoggedIn = false;
+
         // 全域變數
         let currentSection = 'welcome';
         let g1SelectedBase = '';
@@ -509,11 +521,50 @@
         let g3LitRooms = new Set();
         let g3LitSeats = new Set();
 
-        // 預設留言資料
-        let wallPosts = [
-            { id: 1, name: "505義工", text: "願每位在寒夜服勤的夥伴都能被溫暖包圍，聖誕快樂！", time: "12/24 22:30", isCard: false },
-            { id: 2, name: "夜班守護者", text: "謝謝大家24小時不間斷的守護，今晚的熱可可特別暖心！✨", time: "12/24 23:15", isCard: false }
+        // 預設留言資料（雲端尚未連線或完全空白時顯示）
+        const defaultPosts = [
+            { id: 'default-1', name: "505義工", text: "願每位在寒夜服勤的夥伴都能被溫暖包圍，聖誕快樂！", time: "12/24 22:30", isCard: false, createdAt: 1 },
+            { id: 'default-2', name: "夜班守護者", text: "謝謝大家24小時不間斷的守護，今晚的熱可可特別暖心！✨", time: "12/24 23:15", isCard: false, createdAt: 2 }
         ];
+        let wallPosts = [...defaultPosts];
+
+        // 初始化雲端即時同步
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                const postsRef = collection(db, 'artifacts', appId, 'public', 'data', 'wall_posts');
+                onSnapshot(postsRef, (snapshot) => {
+                    const fetched = [];
+                    snapshot.forEach((docSnap) => {
+                        fetched.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    // 依建立時間由新到舊排序
+                    fetched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    wallPosts = fetched;
+                    renderWall();
+                    renderAdminPostList();
+                }, (err) => {
+                    console.error('讀取留言失敗:', err);
+                });
+            } catch (e) {
+                console.error('雲端連線初始化失敗:', e);
+            }
+        }
 
         // 音樂合成器 (Web Audio API 柔和連續聖誕樂曲)
         let audioCtx = null;
@@ -635,15 +686,27 @@
             if (!container) return;
 
             container.innerHTML = '';
+            if (wallPosts.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-500">目前還沒有留言，快來留下第一則聖誕祝福吧！💌</div>`;
+                return;
+            }
+
             wallPosts.forEach(post => {
                 let div = document.createElement('div');
-                div.className = "p-4 rounded-2xl bg-slate-950/70 border border-rose-500/20 space-y-2 text-xs shadow-md";
+                div.className = "p-4 rounded-2xl bg-slate-950/70 border border-rose-500/20 space-y-2 text-xs shadow-md relative";
+
+                let deleteBtnHtml = isAdminLoggedIn
+                    ? `<button onclick="deleteSinglePost('${post.id}')" class="px-2 py-0.5 rounded bg-rose-900/80 hover:bg-rose-700 text-rose-200 text-[10px] font-bold transition ml-2">🗑️ 刪除</button>`
+                    : '';
 
                 if (post.isCard) {
                     div.innerHTML = `
                         <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                             <span class="font-bold text-rose-300">☕ ${post.name}</span>
-                            <span class="text-[10px] text-slate-500">${post.time}</span>
+                            <div class="flex items-center">
+                                <span class="text-[10px] text-slate-500">${post.time}</span>
+                                ${deleteBtnHtml}
+                            </div>
                         </div>
                         <div class="text-slate-300 space-y-1">
                             <p><span class="text-slate-500">基底：</span><span class="text-rose-200 font-bold">${post.base}</span></p>
@@ -655,13 +718,39 @@
                     div.innerHTML = `
                         <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                             <span class="font-bold text-rose-300">💌 ${post.name}</span>
-                            <span class="text-[10px] text-slate-500">${post.time}</span>
+                            <div class="flex items-center">
+                                <span class="text-[10px] text-slate-500">${post.time}</span>
+                                ${deleteBtnHtml}
+                            </div>
                         </div>
                         <p class="text-slate-200 pt-1 leading-relaxed">${post.text}</p>
                     `;
                 }
                 container.appendChild(div);
             });
+        }
+
+        // 渲染管理員後台單筆留言管理清單
+        function renderAdminPostList() {
+            const listEl = document.getElementById('admin-post-list');
+            if (!listEl) return;
+
+            if (wallPosts.length === 0) {
+                listEl.innerHTML = `<p class="text-slate-500 text-center py-3">目前沒有任何留言</p>`;
+                return;
+            }
+
+            listEl.innerHTML = wallPosts.map(post => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/80 border border-slate-700">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-rose-300 truncate">${post.isCard ? '☕' : '💌'} ${post.name}</p>
+                        <p class="text-[11px] text-slate-300 truncate">${post.text}</p>
+                    </div>
+                    <button onclick="deleteSinglePost('${post.id}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-[10px] font-bold transition">
+                        刪除
+                    </button>
+                </div>
+            `).join('');
         }
 
         // 4. 遊戲一：聖誕暖心特調瓶 logic (即時同步)
@@ -680,22 +769,6 @@
                 liquid.style.height = '75%';
                 liquid.style.background = `linear-gradient(180deg, ${colorHex} 0%, #1e1b4b 100%)`;
             }
-        }
-
-        function updateG1Toppings() {
-            let toppingLayer = document.getElementById('g1-topping-layer');
-            if (!toppingLayer) return;
-
-            let icons = [];
-            document.querySelectorAll('.g1-top-chk:checked').forEach(c => {
-                let val = c.value;
-                if (val.includes('棉花糖')) icons.push('☁️');
-                if (val.includes('糖霜星')) icons.push('🌟');
-                if (val.includes('手杖糖')) icons.push('🍬');
-                if (val.includes('薑餅人')) icons.push('🍪');
-            });
-
-            toppingLayer.innerHTML = icons.map(icon => `<span class="animate-bounce">${icon}</span>`).join('');
         }
 
         function generateG1Card() {
@@ -737,18 +810,15 @@
                 }
             }
 
-            document.getElementById('card-name').innerText = `${name} 的特調瓶`;
+            document.getElementById('g1-placeholder').classList.add('hidden');
+            document.getElementById('g1-card').classList.remove('hidden');
+            document.getElementById('card-name').innerText = `${name} 的聖誕特調`;
             document.getElementById('card-base').innerText = g1SelectedBase;
             document.getElementById('card-toppings').innerText = topStr;
             document.getElementById('card-msg').innerText = `「${dynamicMsg}」`;
-
-            let placeholder = document.getElementById('g1-placeholder');
-            let card = document.getElementById('g1-card');
-            if (placeholder) placeholder.classList.add('hidden');
-            if (card) card.classList.remove('hidden');
         }
 
-        function shareG1ToWall() {
+        async function shareG1ToWall() {
             let name = document.getElementById('g1-name').value.trim() || '暖心熱線義工';
             let cardMsgText = document.getElementById('card-msg').innerText.replace(/^「|」$/g, '');
             let tops = [];
@@ -758,15 +828,30 @@
             let now = new Date();
             let timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-            wallPosts.unshift({
-                id: Date.now(),
+            const newPost = {
                 name: `${name} 的特調瓶`,
                 base: g1SelectedBase,
                 toppings: topStr,
                 text: `「${cardMsgText}」`,
                 time: timeStr,
-                isCard: true
-            });
+                isCard: true,
+                createdAt: Date.now()
+            };
+
+            if (db && currentUser) {
+                try {
+                    const postsRef = collection(db, 'artifacts', appId, 'public', 'data', 'wall_posts');
+                    await addDoc(postsRef, newPost);
+                } catch (e) {
+                    console.error('儲存特調失敗:', e);
+                    showAlert('分享提示', '目前連線不穩，未能儲存至雲端，請稍後再試。');
+                    return;
+                }
+            } else {
+                wallPosts.unshift({ id: String(Date.now()), ...newPost });
+                renderWall();
+                renderAdminPostList();
+            }
 
             switchSection('welcome');
             setTimeout(() => {
@@ -1070,41 +1155,56 @@
                 if (icon3) icon3.classList.remove('opacity-50');
                 closeG3Modal();
                 document.getElementById('g3-celebration').classList.remove('hidden');
-                showAlert('🎄 璀璨聖誕樹華麗綻放！', '太棒了！您成功點亮了熱線房所有的服勤座位！飛越夜空的聖誕老人 🎅✨ 與璀璨聖誕樹正在為您祝福！');
+                showAlert('🎄 璀璨慶典解鎖！', '您已點亮熱線房的所有 5 個座位（505、506、507、508、510）！聖誕老人正飛越夜空，為每位夥伴送上金色光彩與滿滿祝福！✨');
             } else {
                 openG3Modal(3);
             }
         }
 
-        // 7. 留言Modal邏輯
+        // 7. 留言牆 Modal 控制
         function openPostModal() {
             document.getElementById('modal-post').classList.remove('hidden');
         }
         function closePostModal() {
             document.getElementById('modal-post').classList.add('hidden');
         }
-        function submitPost() {
+
+        async function submitPost() {
             let name = document.getElementById('post-name').value.trim() || '熱線義工夥伴';
             let msg = document.getElementById('post-msg').value.trim();
 
             if (!msg) {
-                alert('請填寫祝福內容！');
+                showAlert('填寫提示', '請填寫祝福內容喔！');
                 return;
             }
 
             let now = new Date();
             let timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-            wallPosts.unshift({
-                id: Date.now(),
+            const newPost = {
                 name: name,
                 text: msg,
                 time: timeStr,
-                isCard: false
-            });
+                isCard: false,
+                createdAt: Date.now()
+            };
+
+            if (db && currentUser) {
+                try {
+                    const postsRef = collection(db, 'artifacts', appId, 'public', 'data', 'wall_posts');
+                    await addDoc(postsRef, newPost);
+                } catch (e) {
+                    console.error('發布留言失敗:', e);
+                    showAlert('發布提示', '目前連線不穩，未能儲存至雲端，請稍後再試。');
+                    return;
+                }
+            } else {
+                wallPosts.unshift({ id: String(Date.now()), ...newPost });
+                renderWall();
+                renderAdminPostList();
+            }
 
             closePostModal();
-            renderWall();
             document.getElementById('post-msg').value = '';
         }
 
@@ -1136,16 +1236,53 @@
         function loginAdmin() {
             let pwd = document.getElementById('admin-pwd').value;
             if (pwd === 'volunteer2026') {
+                isAdminLoggedIn = true;
                 document.getElementById('admin-login-box').classList.add('hidden');
                 document.getElementById('admin-content').classList.remove('hidden');
+                renderWall();
+                renderAdminPostList();
             } else {
-                alert('密碼錯誤！');
+                showAlert('登入失敗', '管理密碼錯誤，請重新確認！');
             }
         }
-        function clearAllPosts() {
-            wallPosts = [];
-            renderWall();
-            alert('已清空留言牆');
+
+        async function deleteSinglePost(postId) {
+            if (db && currentUser && !String(postId).startsWith('default-')) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'wall_posts', postId);
+                    await deleteDoc(docRef);
+                } catch (e) {
+                    console.error('刪除留言失敗:', e);
+                    showAlert('刪除失敗', '目前無法刪除這則留言，請稍後再試。');
+                }
+            } else {
+                wallPosts = wallPosts.filter(p => String(p.id) !== String(postId));
+                renderWall();
+                renderAdminPostList();
+            }
+        }
+
+        async function clearAllPosts() {
+            if (db && currentUser) {
+                try {
+                    const postsRef = collection(db, 'artifacts', appId, 'public', 'data', 'wall_posts');
+                    const snapshot = await getDocs(postsRef);
+                    const deletes = [];
+                    snapshot.forEach((docSnap) => {
+                        deletes.push(deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'wall_posts', docSnap.id)));
+                    });
+                    await Promise.all(deletes);
+                    showAlert('操作完成', '已清空全部留言牆！');
+                } catch (e) {
+                    console.error('清空留言牆失敗:', e);
+                    showAlert('操作失敗', '清空留言牆時發生錯誤。');
+                }
+            } else {
+                wallPosts = [];
+                renderWall();
+                renderAdminPostList();
+                showAlert('操作完成', '已清空留言牆！');
+            }
         }
 
         // 10. 初始化雪花飄落特效
@@ -1164,9 +1301,19 @@
             }
         }
 
+        // 將 HTML onclick 需要呼叫的函數掛載到全域 window
+        Object.assign(window, {
+            toggleMusic, switchSection, setG1Base, updateG1Toppings,
+            generateG1Card, shareG1ToWall, openG3Modal, closeG3Modal,
+            toggleG3Room, toggleG3Seat, openPostModal, closePostModal,
+            submitPost, closeAlertModal, openAdminModal, closeAdminModal,
+            loginAdmin, deleteSinglePost, clearAllPosts
+        });
+
         window.onload = function() {
             initSnow();
             renderWall();
+            initCloudSync();
         };
     </script>
 </body>
